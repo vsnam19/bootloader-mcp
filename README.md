@@ -1,21 +1,35 @@
-This repo contain the source code for Basic Bootloader base on Freescale Board.
+# UART bootloader for FRDM-KL46Z (MKL46Z4, Cortex-M0+)
 
-Program:
+Bare-metal bootloader that receives a Motorola S-record image over UART and programs it into on-chip flash.
 
-- Build bootloader program for FRDM-MKL46Z4.
+## Behaviour
 
-- Receive SREC file from PC send through UART.
+- Starts the application if a valid one is present; otherwise restores the backup copy.
+- In boot mode (SW1), backs up the current application before erasing it.
+- Receives S-records through an interrupt-driven queue, with the vector table relocated to RAM.
+- Verifies each record's checksum.
+- Writes the application's reset vector last, so an interrupted update is not treated as a valid image.
+- Reports bad records, UART overrun and timeouts; the image can be sent again without resetting.
+  After repeated timeouts it restores the backup.
 
-Features:
+## Configuration
 
-- Auto verify srec file format.
-- Auto backup previous firmware before update new firmware.
-- Auto restore previous firmware when can not update new firmware.
-- When a error happen, can upload firmware to continue update without reset cpu.
-- Auto detect losing connection.
+| Item | Value |
+|---|---|
+| UART | 57600 baud |
+| Application region | from `0xA000` (`APP_REGION_START`) |
+| Backup region | from `0xE000` (`BACKUP_REGION_START`) |
 
-Properties:
+Region limits are defined in `source/Bootloader.h`.
 
-- Max application programn size 16KB.
-- Application region start: 0xA000, end 0xDFFF.
-- Backup region start: 0xE000, end 0x1FFFF.
+## Layout
+
+| Path | Contents |
+|---|---|
+| `source/` | boot logic |
+| `drivers/` | UART, flash, GPIO, timer drivers |
+| `include/` | S-record parser, record queue |
+| `CMSIS/`, `MKL46Z4/` | vendor headers and startup code, under their own licences |
+| `*.srec` | sample images for trying an update |
+
+The linker file `MKL46Z256xxx4.icf` is for IAR Embedded Workbench.
